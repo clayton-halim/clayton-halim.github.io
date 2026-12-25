@@ -69,8 +69,9 @@ export function mountSmiski() {
     if (motionRequested) return; motionRequested = true;
     const orientation = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
     const motion = window.DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
-    for (const event of [orientation, motion]) if (event?.requestPermission) event.requestPermission().catch(() => {});
+    for (const event of [orientation, motion]) if (event?.requestPermission) event.requestPermission().then(r => { if (r !== 'granted') motionRequested = false; }).catch(() => { motionRequested = false; });
   }
+  window.addEventListener('click', () => requestMotion());
   window.addEventListener('pointerdown', e => {
     const point = local(e); const target = hit(point.x, point.y); if (!target) return;
     dragging = target; pointer = e.pointerId; lastY = point.y; lastAngle = angleAt(point.x, point.y); grabOffset = theta - lastAngle; lastTime = performance.now(); velocity = 0;
@@ -100,10 +101,21 @@ export function mountSmiski() {
     }
   }, { passive: false });
   const release = (e: PointerEvent) => { if (e.pointerId !== pointer) return; if (dragging === 'figure') omega = reduced.matches ? 0 : velocity; dragging = null; pointer = -1; document.documentElement.style.cursor = ''; };
+  window.addEventListener('touchmove', e => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
   window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release);
   window.addEventListener('scroll', () => { const now = performance.now(), dt = Math.max(16, now - previousScrollTime); if (!reduced.matches && !dragging && visible()) omega += clamp((scrollY - previousScroll) / dt * .07, -.25, .25); previousScroll = scrollY; previousScrollTime = now; }, { passive: true });
   window.addEventListener('deviceorientation', e => { if (!reduced.matches && visible() && e.gamma !== null) rest = clamp(e.gamma / 90, -.35, .35); });
-  window.addEventListener('devicemotion', e => { const a = e.acceleration; if (!reduced.matches && visible() && a?.x && Math.abs(a.x) > 4) omega += clamp(a.x * .03, -.5, .5); });
+  let lastGravityX: number | null = null;
+  window.addEventListener('devicemotion', e => {
+    if (reduced.matches || !visible()) return;
+    const a = e.acceleration;
+    if (a?.x && Math.abs(a.x) > 4) { omega += clamp(a.x * .03, -.5, .5); return; }
+    const g = e.accelerationIncludingGravity;
+    if (g?.x !== null && g?.x !== undefined) {
+      if (lastGravityX !== null && Math.abs(g.x - lastGravityX) > 6) omega += clamp((g.x - lastGravityX) * .02, -.5, .5);
+      lastGravityX = g.x;
+    }
+  });
   window.addEventListener('resize', resize);
   resize();
   let last = performance.now();
