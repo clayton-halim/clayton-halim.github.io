@@ -1,0 +1,29 @@
+<div id="smiski-charm" aria-hidden="true">
+  <svg class="zipper" xmlns="http://www.w3.org/2000/svg">
+    <g class="rail"><path class="darkness" fill="#050607"/><path class="tape left"/><path class="tape right"/>
+    <g class="teeth"></g><g class="stops"></g></g>
+    <g class="slider-body" stroke="#3E5648" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="-22" y="-28" width="44" height="34" rx="9" fill="#26292E"/>
+      <path d="M-13 -19 Q0 -21 13 -19" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
+    </g>
+    <g class="figure-position"><g class="figure-swing"><g transform="translate(0 59)">
+      <path d="M-10 -65 H10 Q15 -65 15 -58 L14 3 Q14 11 7 13 H-7 Q-14 11 -14 3 L-15 -58 Q-15 -65 -10 -65Z M-6 -49 Q-9 -49 -9 -45 V-25 Q-9 -21 0 -21 Q9 -21 9 -25 V-45 Q9 -49 6 -49Z" fill="#26292E" fill-rule="evenodd" stroke="#3E5648" stroke-width="2.5" stroke-linejoin="round"/>
+      <image href="/assets/images/smiski-figure.webp" x="-18.331" y="-4.201" width="152.758" height="270"/>
+    </g></g></g>
+  </svg>
+</div>
+
+<style>
+  :global(#content-wrapper) { position: relative; }
+  #smiski-charm { position: absolute; left: calc(100% + 44px); top: 6em; width: 95px; height: 250px; overflow: visible; pointer-events: none; }
+  .zipper { display: block; width: 100%; height: 100%; overflow: visible; }
+  .tape { fill: #1B1D20; stroke: #3E5648; stroke-width: 2.5; stroke-linejoin: round; }
+  @media (max-width: 1023px) {
+    :global(body #content-wrapper) { padding-right: 92px; }
+    #smiski-charm { left: auto; right: 6px; top: 5em; width: 82px; height: 240px; }
+  }
+</style>
+<script>
+  import { mountSmiski } from '../scripts/smiski-zipper-v2';
+  mountSmiski();
+</script>

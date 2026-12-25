@@ -1,5 +1,6 @@
 ---
 import Head from '../components/Head.astro';
+import SmiskiZipper from '../components/SmiskiZipper.astro';
 import '../styles/sanitize.css';
 import '../styles/global.css';
 
@@ -24,6 +25,7 @@ const props = Astro.props;
   <body>
     <div id="content-wrapper">
       <slot />
+      <SmiskiZipper />
     </div>
   </body>
 </html>
