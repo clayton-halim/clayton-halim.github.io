@@ -19,7 +19,7 @@ export function mountSmiski() {
   let horizontalAccel = 0, sliderVelocity = 0, sliderAccel = 0;
   let dragging: 'figure' | 'slider' | null = null, pointer = -1, lastY = 0, lastAngle = 0, lastTime = 0, grabOffset = 0;
   let mouseX = 0, mouseTime = 0, lastHoverFlick = -Infinity;
-  let previousScroll = scrollY, previousScrollTime = performance.now(), motionRequested = false;
+  let previousScroll = scrollY, previousScrollTime = performance.now();
   const pivotY = () => height * fraction + 6 * scale;
   const local = (e: PointerEvent) => { const rect = host.getBoundingClientRect(); return { x: e.clientX - rect.left, y: e.clientY - rect.top }; };
   const visible = () => { const r = host.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
@@ -56,17 +56,10 @@ export function mountSmiski() {
     return body.some(([cx, cy, rx, ry]) => ((lx - cx) / rx) ** 2 + ((ly - cy) / ry) ** 2 <= 1) ? 'figure' : null;
   }
   const angleAt = (px: number, py: number) => clamp(Math.atan2(px - x, py - pivotY()), -1.22, 1.22);
-  function requestMotion() {
-    if (motionRequested) return; motionRequested = true;
-    const orientation = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & { requestPermission?: () => Promise<string> };
-    const motion = window.DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
-    for (const event of [orientation, motion]) if (event?.requestPermission) event.requestPermission().then(r => { if (r !== 'granted') motionRequested = false; }).catch(() => { motionRequested = false; });
-  }
-  window.addEventListener('click', () => requestMotion());
   window.addEventListener('pointerdown', e => {
     const point = local(e); const target = hit(point.x, point.y); if (!target) return;
     dragging = target; pointer = e.pointerId; lastY = point.y; lastAngle = angleAt(point.x, point.y); grabOffset = theta - lastAngle; lastTime = performance.now(); sliderVelocity = 0; sliderAccel = 0;
-    requestMotion(); document.documentElement.style.cursor = 'grabbing';
+    document.documentElement.style.cursor = 'grabbing';
     if (e.cancelable) e.preventDefault();
   });
   window.addEventListener('pointermove', e => {
