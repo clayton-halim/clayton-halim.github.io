@@ -1,16 +1,17 @@
+import { desktop, mobile, initialFraction, railGeometry } from './smiski-rail';
+
 export function mountSmiski() {
   const element = document.querySelector<HTMLElement>('#smiski-charm');
   if (!element) return;
   const host: HTMLElement = element;
   const get = <T extends Element>(selector: string) => host.querySelector<T>(selector)!;
-  const position = get<SVGGElement>('.figure-position');
+  const carriage = get<SVGGElement>('.carriage');
   const swing = get<SVGGElement>('.figure-swing');
-  const slider = get<SVGGElement>('.slider-body');
-  const teeth = get<SVGGElement>('.teeth');
-  const rail = get<SVGGElement>('.rail');
+  const smallScreen = matchMedia('(max-width: 1023px)');
+  let rail: SVGGElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-  let width = 95, height = 210, x = 0, scale = 105 / 270, fraction = .16;
+  let height: number, x: number, scale: number, fraction = initialFraction;
   // Angles are measured from vertical, positive toward the right of the tape.
   const gravityRatio = 40, damping = .25, quadraticDamping = .04;
   const pendulumLength = () => 150 * scale;
@@ -23,35 +24,21 @@ export function mountSmiski() {
   const local = (e: PointerEvent) => { const rect = host.getBoundingClientRect(); return { x: e.clientX - rect.left, y: e.clientY - rect.top }; };
   const visible = () => { const r = host.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
   function resize() {
-    const rect = host.getBoundingClientRect(); width = rect.width; height = rect.height;
-    x = width / 2;
-    scale = innerWidth < 1024 ? 90 / 270 : 105 / 270;
+    const rect = host.getBoundingClientRect();
+    height = rect.height;
+    x = rect.width / 2;
+    scale = smallScreen.matches ? mobile.scale : desktop.scale;
+    rail = get<SVGGElement>(smallScreen.matches ? '.rail.mobile' : '.rail.desktop');
     drawRail();
   }
   function drawRail() {
-    const y = height * fraction, railScale = scale, top = 20, bottom = height / railScale - 10;
-    rail.setAttribute('transform', `translate(${x} 0) scale(${railScale})`);
-    const sliderRailY = y / railScale;
-    const open = clamp((fraction - .14) / .60, 0, 1);
-    const bulge = open * 68;
-    const controlY = top + (sliderRailY - top) * .4;
-    get<SVGPathElement>('.darkness').setAttribute('d', `M 0 ${top} Q ${-bulge} ${controlY} -1 ${sliderRailY} H 1 Q ${bulge} ${controlY} 0 ${top} Z`);
-    for (const [side, sign] of [['left', -1], ['right', 1]] as const) {
-      get<SVGPathElement>(`.tape.${side}`).setAttribute('d',
-        `M ${sign} ${bottom} V ${sliderRailY} Q ${sign * bulge} ${controlY} 0 ${top} H ${sign * 18} Q ${sign * (bulge + 18)} ${controlY} ${sign * 19} ${sliderRailY} V ${bottom - 4} Q ${sign * 19} ${bottom} ${sign * 15} ${bottom} H ${sign * 5} Q ${sign} ${bottom} ${sign} ${bottom - 4} Z`);
-    }
-    teeth.replaceChildren();
-    for (let ty = Math.max(top + 4, sliderRailY + 8); ty < bottom - 3; ty += 7) for (const sign of [-1, 1]) {
-      const tooth = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-      tooth.setAttribute('x', String(sign * 2.5 - 2.5));
-      tooth.setAttribute('y', String(ty + (sign > 0 ? 3.5 : 0)));
-      tooth.setAttribute('width', '5'); tooth.setAttribute('height', '3'); tooth.setAttribute('rx', '1.5'); tooth.setAttribute('fill', '#C9CDD2');
-      teeth.append(tooth);
-    }
-    const stops = get<SVGGElement>('.stops');
-    stops.innerHTML = `<rect x="-18" y="${top - 3}" width="36" height="6" rx="3" fill="#26292E" stroke="#3E5648" stroke-width="2"/><rect x="-18" y="${bottom - 3}" width="36" height="6" rx="3" fill="#26292E" stroke="#3E5648" stroke-width="2"/>`;
-    slider.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
-    position.setAttribute('transform', `translate(${x} ${pivotY()}) scale(${scale})`);
+    const geometry = railGeometry(height, scale, fraction);
+    rail.querySelector('.darkness')!.setAttribute('d', geometry.darkness);
+    rail.querySelector('.tape.left')!.setAttribute('d', geometry.left);
+    rail.querySelector('.tape.right')!.setAttribute('d', geometry.right);
+    rail.querySelector('.teeth')!.setAttribute('d', geometry.teeth);
+    rail.querySelector('.bottom-stop')!.setAttribute('y', String(geometry.bottom - 3));
+    carriage.style.setProperty('--slider-y', `${fraction * 100}%`);
   }
   function hit(px: number, py: number) {
     const sy = height * fraction;
