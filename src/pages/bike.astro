@@ -59,7 +59,18 @@
   .specs .stack span { opacity: .82; }
   .specs .place { text-transform: none; letter-spacing: .06em; }
 
-  .speed { text-align: right; }
+  .speed { text-align: right; transform-origin: 100% 100%; transition: transform .25s ease; animation: powerup 2.6s ease-in-out 3; }
+  @media (hover: hover) {
+    .speed:hover { transform: scale(1.05); cursor: pointer; }
+  }
+  @keyframes powerup {
+    0%, 58%, 100% { color: var(--paper); text-shadow: 0 1px 12px rgba(16,34,46,.45); transform: scale(1); }
+    66% { color: #ffd166; text-shadow: 0 0 16px rgba(255,209,102,.95), 0 0 38px rgba(255,170,0,.5); transform: scale(1.02); }
+    74% { color: var(--paper); text-shadow: 0 1px 12px rgba(16,34,46,.45); transform: scale(1); }
+    82% { color: #ffd166; text-shadow: 0 0 16px rgba(255,209,102,.95), 0 0 38px rgba(255,170,0,.5); transform: scale(1.02); }
+    90% { color: var(--paper); text-shadow: 0 1px 12px rgba(16,34,46,.45); transform: scale(1); }
+  }
+  .speed.held { animation: none; }
   .speed .num {
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: clamp(40px, 6vw, 72px);
@@ -69,30 +80,15 @@
   }
   .speed .unit { opacity: .82; margin-top: 6px; }
 
-  .hint {
-    position: absolute; right: 28px;
-    bottom: max(148px, calc(env(safe-area-inset-bottom) + 136px));
-    padding: 6px 11px; border-radius: 999px;
-    background: rgba(16,34,46,.38);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-    color: var(--paper);
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;
-    white-space: nowrap;
-    transition: opacity .5s ease;
-    pointer-events: none;
-  }
-  .hint.gone { opacity: 0; }
   @media (max-width: 640px) {
     .specs { left: 18px; right: 18px; font-size: 10.5px; }
-    .hint { right: 18px; }
   }
 
   @media (max-aspect-ratio: 1/1) {
     .hero video { object-position: 42% 62%; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hint { display: none; }
+    .speed { animation: none; }
   }
 </style>
 </head>
@@ -104,14 +100,13 @@
 
 
 
-    <div class="hint" id="hint">Hold to sprint</div>
 
     <footer class="specs">
       <div class="stack">
         <b>Canyon Grail CF SLX 8 Di2</b>
         <span class="place">San Francisco, California</span>
       </div>
-      <div class="speed">
+      <div class="speed" id="speedo">
         <div class="num" id="speed">20</div>
         <div class="unit">mph</div>
       </div>
@@ -121,7 +116,7 @@
 <script is:inline>
   const video = document.getElementById('loop');
   const speedEl = document.getElementById('speed');
-  const hint = document.getElementById('hint');
+  const speedo = document.getElementById('speedo');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (reduced) { video.removeAttribute('autoplay'); video.pause(); }
@@ -142,7 +137,7 @@
   }
   if (!reduced) requestAnimationFrame(frame);
 
-  const press = e => { holding = true; hint.classList.add('gone'); if (video.paused && !reduced) video.play().catch(() => {}); };
+  const press = e => { holding = true; speedo.classList.add('held'); if (video.paused && !reduced) video.play().catch(() => {}); };
   const release = () => { holding = false; };
   addEventListener('pointerdown', press);
   addEventListener('pointerup', release);
