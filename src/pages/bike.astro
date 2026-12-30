@@ -1,0 +1,166 @@
+---
+// Bike Corner: full-screen looping hero. Trips/gear/stats sections to come.
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bike Corner</title>
+<meta name="description" content="Clayton Halim rides bikes in San Francisco and beyond.">
+<style is:global>
+  :root {
+    --ink: #10222e;
+    --paper: #f4f1e8;
+    --accent: #c8432b; /* bridge red */
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: #b9cdd6;
+    color: var(--ink);
+    overflow: hidden;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hero { position: fixed; inset: 0; }
+  .hero video {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: 50% 62%;
+  }
+  /* gentle grade: clear sky up top, grounded road at the bottom */
+  .grade {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, rgba(244,241,232,.18), transparent 34%),
+      linear-gradient(to top, rgba(16,34,46,.42), transparent 30%);
+  }
+
+
+
+  .specs {
+    position: absolute; left: 28px; right: 28px;
+    bottom: max(24px, env(safe-area-inset-bottom));
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+    color: var(--paper);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+    text-shadow: 0 1px 12px rgba(16,34,46,.45);
+  }
+  .specs .stack { display: grid; gap: 6px; }
+  .specs .stack b { font-weight: 700; }
+  .specs .stack span { opacity: .82; }
+  .specs .place { text-transform: none; letter-spacing: .06em; }
+
+  .speed { text-align: right; }
+  .speed .num {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 900; font-style: italic; line-height: .9;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .speed .unit { opacity: .82; margin-top: 6px; }
+
+  .hint {
+    position: absolute; left: 50%;
+    bottom: max(96px, calc(env(safe-area-inset-bottom) + 84px));
+    transform: translateX(-50%);
+    padding: 9px 16px; border-radius: 999px;
+    background: rgba(16,34,46,.38);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: var(--paper);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px; letter-spacing: .18em; text-transform: uppercase;
+    white-space: nowrap;
+    transition: opacity .5s ease;
+    pointer-events: none;
+  }
+  .hint.gone { opacity: 0; }
+  @media (max-width: 640px) {
+    .specs { left: 18px; right: 18px; font-size: 10.5px; }
+  }
+
+  /* Portrait: show the whole bike and bridge, letterboxed over a blurred
+     fill of the same frame instead of cropping the front wheel off. */
+  @media (max-aspect-ratio: 1/1) {
+    .hero::before {
+      content: ""; position: absolute; inset: -48px;
+      background: url("/bike/poster.jpg") center / cover no-repeat;
+      filter: blur(32px) saturate(1.15) brightness(.97);
+      transform: scale(1.15);
+    }
+    .hero video {
+      top: 44%; height: auto; aspect-ratio: 16 / 9;
+      transform: translateY(-50%);
+      box-shadow: 0 18px 60px rgba(16,34,46,.35);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="hero" id="hero">
+    <video id="loop" autoplay muted loop playsinline preload="auto"
+           poster="/bike/poster.jpg" src="/bike/hero.mp4"></video>
+    <div class="grade"></div>
+
+
+
+    <div class="hint" id="hint">Hold anywhere to sprint</div>
+
+    <footer class="specs">
+      <div class="stack">
+        <b>Canyon Grail CF SLX 8 Di2</b>
+        <span class="place">San Francisco, California</span>
+      </div>
+      <div class="speed">
+        <div class="num" id="speed">20</div>
+        <div class="unit">mph</div>
+      </div>
+    </footer>
+  </main>
+
+<script is:inline>
+  const video = document.getElementById('loop');
+  const speedEl = document.getElementById('speed');
+  const hint = document.getElementById('hint');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reduced) { video.removeAttribute('autoplay'); video.pause(); }
+
+  // Hold to sprint: playback rate and the speedo ramp together, then coast down.
+  const BASE = 20, TOP = 32;
+  let holding = false, speed = BASE, last = performance.now();
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const target = holding ? TOP : BASE;
+    const rate = holding ? 9 : 6; // mph per second, up faster than down
+    speed += Math.sign(target - speed) * Math.min(Math.abs(target - speed), rate * dt);
+    video.playbackRate = 1 + ((speed - BASE) / (TOP - BASE)) * 0.5; // 1x cruising, 1.5x sprinting
+    speedEl.textContent = Math.round(speed);
+    requestAnimationFrame(frame);
+  }
+  if (!reduced) requestAnimationFrame(frame);
+
+  const press = e => { holding = true; hint.classList.add('gone'); if (video.paused && !reduced) video.play().catch(() => {}); };
+  const release = () => { holding = false; };
+  addEventListener('pointerdown', press);
+  addEventListener('pointerup', release);
+  addEventListener('pointercancel', release);
+  addEventListener('blur', release);
+
+</script>
+</body>
+</html>
